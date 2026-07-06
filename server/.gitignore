@@ -1,0 +1,64 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables
+.env
+**/.env
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build folders
+dist/
+build/
+**/dist/
+**/build/
+
+# Coverage
+coverage/
+
+# Cache
+.cache/
+.vite/
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/
+
+# IDE Files
+.idea/
+
+# Runtime
+*.pid
+*.seed
+*.pid.lock
+
+# Temporary files
+*.tmp
+*.temp
+
+# Package lock (Optional)
+# package-lock.json
+
+# Local environment
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+
+
+node_modules/
+dist/
+.env
+.vite/
+coverage/
