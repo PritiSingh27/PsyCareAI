@@ -1,0 +1,8 @@
+/* Custom App Styles */
+/* Renamed conflicting .container to prevent breaking Tailwind's .container utility */
+.auth-container {
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
