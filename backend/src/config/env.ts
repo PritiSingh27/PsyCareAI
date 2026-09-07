@@ -13,6 +13,8 @@ const envSchema = z.object({
   PAYMENT_PROVIDER_KEY: z.string().min(1, "PAYMENT_PROVIDER_KEY is required"),
   PORT: z.string().transform((val) => parseInt(val, 10)).default("5000"),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  SEED_ADMIN_EMAIL: z.string().email().default("admin@psycare.ai"),
+  SEED_ADMIN_PASSWORD: z.string().min(8).default("Admin@123456"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
