@@ -1,6 +1,7 @@
 import React, { useContext } from "react";
 import { Navigate } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
+import Unauthorized from "../pages/Unauthorized";
 
 function ProtectedRoute({ children, allowedRoles }) {
   const { currentUser } = useContext(AppContext);
@@ -10,15 +11,19 @@ function ProtectedRoute({ children, allowedRoles }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(currentUser.role)) {
-    // Redirect to their default page based on role to prevent bypass
-    if (currentUser.role === "admin") {
-      return <Navigate to="/admin" replace />;
+  if (allowedRoles && allowedRoles.length > 0) {
+    const userRole = (currentUser.role || "").toLowerCase();
+    const normalizedAllowed = allowedRoles.map(r => r.toLowerCase());
+
+    const isAuthorized = normalizedAllowed.some(role => {
+      if (role === "patient" || role === "user") return userRole === "patient" || userRole === "user";
+      if (role === "admin" || role === "system_admin") return userRole === "admin" || userRole === "system_admin";
+      return userRole === role;
+    });
+
+    if (!isAuthorized) {
+      return <Unauthorized />;
     }
-    if (currentUser.role === "doctor") {
-      return <Navigate to="/doctor-dashboard" replace />;
-    }
-    return <Navigate to="/dashboard" replace />;
   }
 
   return children;

@@ -67,3 +67,24 @@ export const loginUser = asyncHandler(async (req: Request, res: Response) => {
     },
   });
 });
+
+export const getMe = asyncHandler(async (req: any, res: Response) => {
+  const userId = req.user?.id;
+  const user = await User.findById(userId).select("-passwordHash");
+  if (!user) {
+    throw new AppError("User not found", 404, "USER_NOT_FOUND");
+  }
+
+  res.status(200).json({
+    success: true,
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+      profile: user.profile,
+    },
+  });
+});
+

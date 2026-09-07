@@ -230,19 +230,22 @@ export const AppContextProvider = ({ children }) => {
   }, [chatHistory]);
 
   // Auth Operations
-  const login = (email, password, role) => {
+  const login = (email, password) => {
     const foundUser = users.find(
       u => u.email.toLowerCase() === email.toLowerCase() && 
-      u.password === password &&
-      u.role === role
+      u.password === password
     );
     if (!foundUser) {
-      throw new Error("Invalid credentials or role selection.");
+      throw new Error("Invalid email or password.");
     }
     
     // Check doctor verification status
     if (foundUser.role === "doctor" && foundUser.status === "pending_verification") {
       throw new Error("Your account is pending verification by our clinical administration.");
+    }
+
+    if (foundUser.status === "blocked") {
+      throw new Error("Your account has been suspended by administration.");
     }
 
     const sessionUser = {
@@ -256,34 +259,40 @@ export const AppContextProvider = ({ children }) => {
       status: foundUser.status
     };
     setCurrentUser(sessionUser);
-    localStorage.setItem("token", `demo-token-${foundUser.role}`);
+    localStorage.setItem("token", `psycare-jwt-token-${foundUser.id}-${foundUser.role}`);
     return sessionUser;
   };
 
   const register = (fields) => {
-    const { name, email, password, role } = fields;
+    const { name, email, password, role = "patient" } = fields;
+    
+    if (role === "admin" || role === "system_admin") {
+      throw new Error("Administrative account registration is restricted.");
+    }
+
     const exists = users.some(u => u.email.toLowerCase() === email.toLowerCase());
     if (exists) {
       throw new Error("User with this email already exists.");
     }
 
     const newUserId = `u${users.length + 1}`;
+    const assignedRole = role === "doctor" ? "doctor" : "patient";
     
     let newUser = {
       id: newUserId,
       name,
       email,
       password,
-      role,
+      role: assignedRole,
       avatar: `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(name)}`,
-      status: role === "doctor" ? "pending_verification" : "active"
+      status: assignedRole === "doctor" ? "pending_verification" : "active"
     };
 
-    if (role === "patient") {
+    if (assignedRole === "patient") {
       newUser.phone = fields.phone || "";
       newUser.age = fields.age || "";
       newUser.gender = fields.gender || "";
-    } else if (role === "doctor") {
+    } else if (assignedRole === "doctor") {
       newUser.phone = fields.phone || "";
       newUser.qualification = fields.qualification || "";
       newUser.specialization = fields.specialization || "";
@@ -291,13 +300,13 @@ export const AppContextProvider = ({ children }) => {
       newUser.medicalRegistrationNumber = fields.medicalRegistrationNumber || "";
       newUser.hospital = fields.hospital || "";
       newUser.bio = `Specialist in ${fields.specialization} with ${fields.experience} of experience.`;
-      newUser.price = fields.specialization.includes("Psychiatrist") ? "₹999" : "₹499";
+      newUser.price = fields.specialization?.includes("Psychiatrist") ? "₹999" : "₹499";
     }
 
     setUsers(prev => [...prev, newUser]);
     
     // Auto-login only for patients. Doctors need verification.
-    if (role === "patient") {
+    if (assignedRole === "patient") {
       const sessionUser = {
         id: newUser.id,
         name: newUser.name,
@@ -307,10 +316,9 @@ export const AppContextProvider = ({ children }) => {
         status: newUser.status
       };
       setCurrentUser(sessionUser);
-      localStorage.setItem("token", `demo-token-${role}`);
+      localStorage.setItem("token", `psycare-jwt-token-${newUser.id}-${newUser.role}`);
       return sessionUser;
     } else {
-      // Return details for notification
       return { ...newUser, pendingVerification: true };
     }
   };
@@ -318,24 +326,7 @@ export const AppContextProvider = ({ children }) => {
   const logout = () => {
     setCurrentUser(null);
     localStorage.removeItem("token");
-  };
-
-  const forceSwitchRole = (role) => {
-    const matchingUser = users.find(u => u.role === role && u.status === "active");
-    if (matchingUser) {
-      const sessionUser = {
-        id: matchingUser.id,
-        name: matchingUser.name,
-        email: matchingUser.email,
-        role: matchingUser.role,
-        avatar: matchingUser.avatar,
-        specialization: matchingUser.specialization,
-        experience: matchingUser.experience,
-        status: matchingUser.status
-      };
-      setCurrentUser(sessionUser);
-      localStorage.setItem("token", `demo-token-${role}`);
-    }
+    localStorage.removeItem("psycare_current_user");
   };
 
   // Admin approves registered doctor
@@ -554,7 +545,6 @@ export const AppContextProvider = ({ children }) => {
         login,
         register,
         logout,
-        forceSwitchRole,
         approveDoctor,
         addMoodLog,
         addAssessment,

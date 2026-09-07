@@ -9,6 +9,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import OtpVerification from "./pages/OtpVerification";
+import Unauthorized from "./pages/Unauthorized";
 
 // Patient Dashboard Pages
 import Dashboard from "./pages/Dashboard";
@@ -27,7 +28,6 @@ import AdminDashboard from "./pages/AdminDashboard";
 
 // Reusable Utilities
 import ProtectedRoute from "./components/ProtectedRoute";
-import DemoToolbar from "./components/DemoToolbar";
 import SOSButton from "./components/SOSButton";
 
 function App() {
@@ -42,12 +42,13 @@ function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/otp-verification" element={<OtpVerification />} />
+            <Route path="/unauthorized" element={<Unauthorized />} />
 
-            {/* Patient Routes */}
+            {/* Patient-Only Routes */}
             <Route
               path="/dashboard"
               element={
-                <ProtectedRoute allowedRoles={["patient"]}>
+                <ProtectedRoute allowedRoles={["patient", "user"]}>
                   <Dashboard />
                 </ProtectedRoute>
               }
@@ -55,7 +56,7 @@ function App() {
             <Route
               path="/assessment"
               element={
-                <ProtectedRoute allowedRoles={["patient"]}>
+                <ProtectedRoute allowedRoles={["patient", "user"]}>
                   <Assessment />
                 </ProtectedRoute>
               }
@@ -63,7 +64,7 @@ function App() {
             <Route
               path="/risk-report"
               element={
-                <ProtectedRoute allowedRoles={["patient"]}>
+                <ProtectedRoute allowedRoles={["patient", "user"]}>
                   <RiskReport />
                 </ProtectedRoute>
               }
@@ -71,7 +72,7 @@ function App() {
             <Route
               path="/mood"
               element={
-                <ProtectedRoute allowedRoles={["patient"]}>
+                <ProtectedRoute allowedRoles={["patient", "user"]}>
                   <MoodTracker />
                 </ProtectedRoute>
               }
@@ -79,31 +80,33 @@ function App() {
             <Route
               path="/chat"
               element={
-                <ProtectedRoute allowedRoles={["patient"]}>
+                <ProtectedRoute allowedRoles={["patient", "user"]}>
                   <Chat />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/appointments"
-              element={
-                <ProtectedRoute allowedRoles={["patient"]}>
-                  <DoctorConsultation />
                 </ProtectedRoute>
               }
             />
             <Route
               path="/book-appointment"
               element={
-                <ProtectedRoute allowedRoles={["patient"]}>
+                <ProtectedRoute allowedRoles={["patient", "user"]}>
                   <AppointmentBooking />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Shared Authenticated Routes */}
+            <Route
+              path="/appointments"
+              element={
+                <ProtectedRoute allowedRoles={["patient", "user", "doctor", "admin", "system_admin"]}>
+                  <DoctorConsultation />
                 </ProtectedRoute>
               }
             />
             <Route
               path="/reports"
               element={
-                <ProtectedRoute allowedRoles={["patient"]}>
+                <ProtectedRoute allowedRoles={["patient", "user", "doctor", "admin", "system_admin"]}>
                   <Reports />
                 </ProtectedRoute>
               }
@@ -111,13 +114,13 @@ function App() {
             <Route
               path="/profile"
               element={
-                <ProtectedRoute allowedRoles={["patient"]}>
+                <ProtectedRoute allowedRoles={["patient", "user", "doctor", "admin", "system_admin"]}>
                   <Profile />
                 </ProtectedRoute>
               }
             />
 
-            {/* Doctor Routes */}
+            {/* Doctor-Only Routes */}
             <Route
               path="/doctor-dashboard"
               element={
@@ -127,22 +130,21 @@ function App() {
               }
             />
 
-            {/* Admin Routes */}
+            {/* Admin-Only Routes */}
             <Route
               path="/admin"
               element={
-                <ProtectedRoute allowedRoles={["admin"]}>
+                <ProtectedRoute allowedRoles={["admin", "system_admin"]}>
                   <AdminDashboard />
                 </ProtectedRoute>
               }
             />
 
-            {/* 404 */}
+            {/* 404 Fallback */}
             <Route path="*" element={<h1 className="text-center py-20 font-bold text-2xl text-slate-800 dark:text-slate-100">404 Page Not Found</h1>} />
           </Routes>
 
-          {/* Global Demo Utilities */}
-          <DemoToolbar />
+          {/* Emergency SOS Button */}
           <SOSButton />
         </div>
       </AppContextProvider>

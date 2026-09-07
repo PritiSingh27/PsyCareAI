@@ -1,29 +1,23 @@
 import React, { useState, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
-import { Brain, Mail, Lock, Eye, EyeOff, ShieldAlert, ArrowRight, ArrowLeft, User, Users } from "lucide-react";
+import { Brain, Mail, Lock, Eye, EyeOff, ShieldAlert, ArrowRight, ArrowLeft } from "lucide-react";
 
 function Login() {
   const { login } = useContext(AppContext);
   const navigate = useNavigate();
 
-  const [role, setRole] = useState(null); // 'patient' or 'doctor'
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Quick fill links for testers
-  const handleQuickFill = (selectedRole) => {
-    setRole(selectedRole);
-    if (selectedRole === "patient") {
-      setEmail("patient@psycare.com");
-      setPassword("password123");
-    } else if (selectedRole === "doctor") {
-      setEmail("doctor@psycare.com");
-      setPassword("password123");
-    }
+  // Quick fill helper links for easy testing
+  const handleQuickFill = (targetEmail) => {
+    setEmail(targetEmail);
+    setPassword("password123");
+    setError("");
   };
 
   const handleLogin = (e) => {
@@ -31,7 +25,7 @@ function Login() {
     setError("");
 
     if (!email || !password) {
-      setError("Please fill in all fields.");
+      setError("Please enter both email address and password.");
       return;
     }
 
@@ -43,11 +37,14 @@ function Login() {
     setLoading(true);
     setTimeout(() => {
       try {
-        const userObj = login(email, password, role);
+        const userObj = login(email, password);
         setLoading(false);
-        if (userObj.role === "admin") {
+        
+        // Navigate based strictly on the authenticated user's account role
+        const role = userObj.role?.toLowerCase();
+        if (role === "admin" || role === "system_admin") {
           navigate("/admin");
-        } else if (userObj.role === "doctor") {
+        } else if (role === "doctor") {
           navigate("/doctor-dashboard");
         } else {
           navigate("/dashboard");
@@ -56,24 +53,14 @@ function Login() {
         setLoading(false);
         setError(err.message || "Invalid credentials.");
       }
-    }, 800);
+    }, 500);
   };
 
-  const handleAdminLoginDirect = () => {
-    setRole("admin");
-    setEmail("admin@psycare.com");
-    setPassword("password123");
-  };
-
-  const inputClass = "w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-white/[0.06] rounded-2xl text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 dark:focus:border-indigo-500/50 focus:ring-2 focus:ring-indigo-500/25 transition-all font-semibold";
+  const inputClass = "w-full pl-11 pr-11 py-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-white/[0.06] rounded-2xl text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 dark:focus:border-indigo-500/50 focus:ring-2 focus:ring-indigo-500/25 transition-all font-semibold";
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#080B1A] text-slate-800 dark:text-slate-100 theme-transition flex flex-col items-center justify-center py-16 px-6 gradient-mesh relative overflow-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#080B1A] text-slate-800 dark:text-slate-100 theme-transition flex flex-col items-center justify-center py-16 px-6 relative overflow-hidden">
       
-      {/* Background Blobs */}
-      <div className="absolute top-20 -left-20 w-80 h-80 bg-indigo-500/10 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-20 -right-20 w-80 h-80 bg-purple-500/10 rounded-full blur-[100px] pointer-events-none" />
-
       {/* Back to Home link */}
       <Link 
         to="/" 
@@ -91,7 +78,7 @@ function Login() {
             <Brain className="text-white" size={22} />
           </div>
           <h2 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">PsyCare AI</h2>
-          <p className="text-xs text-slate-400 dark:text-slate-500 font-semibold mt-1">Mental Health Triage Platform</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500 font-semibold mt-1">Sign in to your account</p>
         </div>
 
         {/* Validation Alert */}
@@ -102,172 +89,109 @@ function Login() {
           </div>
         )}
 
-        {/* STEP 1: Continue As Role Selection */}
-        {role === null ? (
-          <div className="space-y-6 text-left">
-            <h3 className="text-base font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-center">Continue as</h3>
-            
-            <div className="grid grid-cols-1 gap-4">
-              
-              {/* Patient Card Option */}
-              <button
-                onClick={() => setRole("patient")}
-                className="w-full p-6 bg-slate-50/50 dark:bg-white/[0.02] hover:bg-indigo-500/5 border border-slate-200/60 dark:border-white/[0.06] hover:border-indigo-500/30 rounded-2xl text-left flex items-center gap-4 transition-all duration-300 cursor-pointer group"
-              >
-                <div className="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <User size={22} />
-                </div>
-                <div>
-                  <h4 className="font-bold text-base text-slate-850 dark:text-white">👤 Patient Log In</h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Access assessments, tracking, chatbot.</p>
-                </div>
-              </button>
-
-              {/* Doctor Card Option */}
-              <button
-                onClick={() => setRole("doctor")}
-                className="w-full p-6 bg-slate-50/50 dark:bg-white/[0.02] hover:bg-purple-500/5 border border-slate-200/60 dark:border-white/[0.06] hover:border-purple-500/30 rounded-2xl text-left flex items-center gap-4 transition-all duration-300 cursor-pointer group"
-              >
-                <div className="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <Users size={22} />
-                </div>
-                <div>
-                  <h4 className="font-bold text-base text-slate-850 dark:text-white">👨‍⚕️ Doctor Log In</h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Manage consultations, view history logs.</p>
-                </div>
-              </button>
-
-            </div>
-
-            <div className="flex justify-between items-center text-xs font-bold pt-4 text-slate-400 dark:text-slate-550 border-t border-slate-100 dark:border-white/[0.06]">
-              <span>Clinical Admin?</span>
-              <button 
-                onClick={handleAdminLoginDirect}
-                className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-              >
-                Admin console log in &rarr;
-              </button>
-            </div>
-
-          </div>
-        ) : (
-          /* STEP 2: Role-based Sign In Form */
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <button 
-                onClick={() => { setRole(null); setError(""); }}
-                className="text-xs font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-1 cursor-pointer"
-              >
-                &larr; Back to roles
-              </button>
-              <span className="text-xs font-black uppercase text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-3 py-1 rounded-xl">
-                {role} mode
+        <form onSubmit={handleLogin} className="space-y-5">
+          {/* Email Input */}
+          <div className="space-y-2 text-left">
+            <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider pl-1">Email Address</label>
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 dark:text-slate-500">
+                <Mail size={16} />
               </span>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className={inputClass}
+                required
+              />
             </div>
-
-            <form onSubmit={handleLogin} className="space-y-5">
-              
-              {/* Email */}
-              <div className="space-y-2 text-left">
-                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider pl-1">Email Address</label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 dark:text-slate-550">
-                    <Mail size={16} />
-                  </span>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              {/* Password */}
-              <div className="space-y-2 text-left">
-                <div className="flex justify-between items-center px-1">
-                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Password</label>
-                  <Link to="/forgot-password" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300">
-                    Forgot Password?
-                  </Link>
-                </div>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 dark:text-slate-550">
-                    <Lock size={16} />
-                  </span>
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className={inputClass}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 dark:text-slate-550 hover:text-slate-600 dark:hover:text-slate-350 cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold text-sm shadow-lg shadow-indigo-600/20 hover:shadow-indigo-600/30 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer btn-glow"
-              >
-                {loading ? (
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <span>Sign In</span>
-                    <ArrowRight size={16} />
-                  </>
-                )}
-              </button>
-            </form>
           </div>
-        )}
 
-        {/* Demo Helper autocomplete triggers */}
-        <div className="mt-8 border-t border-slate-100 dark:border-white/[0.06] pt-6 space-y-3">
-          <p className="text-[10px] uppercase font-extrabold tracking-widest text-slate-400 dark:text-slate-550 text-center">
-            Demo Credentials Autocomplete
+          {/* Password Input */}
+          <div className="space-y-2 text-left">
+            <div className="flex justify-between items-center px-1">
+              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Password</label>
+              <Link to="/forgot-password" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                Forgot Password?
+              </Link>
+            </div>
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 dark:text-slate-500">
+                <Lock size={16} />
+              </span>
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className={inputClass}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </div>
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold text-sm shadow-xl shadow-indigo-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            {loading ? (
+              <span>Authenticating...</span>
+            ) : (
+              <>
+                <span>Sign In</span>
+                <ArrowRight size={16} />
+              </>
+            )}
+          </button>
+        </form>
+
+        {/* Demo Quick Fill Shortcuts */}
+        <div className="mt-8 pt-6 border-t border-slate-100 dark:border-white/[0.06] text-left">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
+            Demo Credentials Quick-fill:
           </p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="flex flex-wrap gap-2 text-xs font-semibold">
             <button
               type="button"
-              onClick={() => handleQuickFill("patient")}
-              className="px-2 py-2.5 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 rounded-xl text-[10px] font-bold transition-all cursor-pointer"
+              onClick={() => handleQuickFill("patient@psycare.com")}
+              className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 transition-colors cursor-pointer"
             >
-              Patient
+              Patient Demo
             </button>
             <button
               type="button"
-              onClick={() => handleQuickFill("doctor")}
-              className="px-2 py-2.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-400 rounded-xl text-[10px] font-bold transition-all cursor-pointer"
+              onClick={() => handleQuickFill("doctor@psycare.com")}
+              className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-950 hover:text-purple-600 transition-colors cursor-pointer"
             >
-              Doctor
+              Doctor Demo
             </button>
             <button
               type="button"
-              onClick={() => handleQuickFill("admin")}
-              className="px-2 py-2.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-700 dark:text-blue-400 rounded-xl text-[10px] font-bold transition-all cursor-pointer"
+              onClick={() => handleQuickFill("admin@psycare.com")}
+              className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950 hover:text-blue-600 transition-colors cursor-pointer"
             >
-              Admin
+              Admin Demo
             </button>
           </div>
         </div>
 
-        {/* Register link */}
-        <p className="text-center text-xs text-slate-500 dark:text-slate-400 font-bold mt-6">
+        {/* Signup Redirect */}
+        <div className="mt-6 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
           Don't have an account?{" "}
-          <Link to="/register" className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300">
-            Create Account
+          <Link to="/register" className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+            Create an Account
           </Link>
-        </p>
+        </div>
 
       </div>
     </div>
