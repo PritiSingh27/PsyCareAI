@@ -1,137 +1,128 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import { AppContext } from "../context/AppContext";
 import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
-import { ArrowLeft, ArrowRight, CheckCircle2, ShieldQuestion, HelpCircle, Info } from "lucide-react";
-
-const pageVariants = {
-  hidden: { opacity: 0, y: 15 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } }
-};
-
-const questionVariants = {
-  initial: { opacity: 0, x: 20 },
-  animate: { opacity: 1, x: 0, transition: { duration: 0.4, ease: "easeOut" } },
-  exit: { opacity: 0, x: -20, transition: { duration: 0.3 } }
-};
+import { ArrowLeft, ArrowRight, CheckCircle2, ShieldQuestion, Info, RefreshCw } from "lucide-react";
+import { generateAssessmentSession, calculateAssessmentResult } from "../utils/assessmentEngine";
+import { WELLBEING_CATEGORIES } from "../utils/questionBank";
 
 function Assessment() {
-  const { addAssessment } = useContext(AppContext);
+  const { addAssessment, assessments } = useContext(AppContext);
   const navigate = useNavigate();
 
-  const questions = [
-    {
-      id: 1,
-      text: "Have you had little interest or pleasure in doing things over the past 2 weeks?",
-      category: "Depression"
-    },
-    {
-      id: 2,
-      text: "Have you felt down, depressed, or hopeless?",
-      category: "Depression"
-    },
-    {
-      id: 3,
-      text: "Have you experienced trouble falling or staying asleep, or sleeping too much?",
-      category: "Stress"
-    },
-    {
-      id: 4,
-      text: "Have you felt tired or had very little energy?",
-      category: "Stress"
-    },
-    {
-      id: 5,
-      text: "Have you had a poor appetite or experienced overeating?",
-      category: "Depression"
-    },
-    {
-      id: 6,
-      text: "Have you felt like a failure, or let yourself or your family down?",
-      category: "Depression"
-    },
-    {
-      id: 7,
-      text: "Have you had trouble concentrating on things, such as reading or watching television?",
-      category: "Anxiety"
-    },
-    {
-      id: 8,
-      text: "Have you felt nervous, anxious, or on edge?",
-      category: "Anxiety"
-    },
-    {
-      id: 9,
-      text: "Have you found yourself unable to stop or control worrying?",
-      category: "Anxiety"
-    },
-    {
-      id: 10,
-      text: "Have you had trouble relaxing, or felt so restless that it's hard to sit still?",
-      category: "Panic"
-    }
-  ];
+  // Extract recent question IDs to minimize repetition across attempts
+  const previousQuestionIds = React.useMemo(() => {
+    if (!assessments || assessments.length === 0) return [];
+    const latest = assessments[assessments.length - 1];
+    return latest.questionIds || [];
+  }, [assessments]);
 
-  const options = [
-    { label: "Not at all", value: 0, desc: "Symptom is not present" },
-    { label: "Several days", value: 1, desc: "Present on a few scattered days" },
-    { label: "More than half the days", value: 2, desc: "Present on most days of the week" },
-    { label: "Nearly every day", value: 3, desc: "Present continuously, daily" }
-  ];
-
+  // Generate dynamic assessment session on mount
+  const [session, setSession] = useState(null);
   const [currentStep, setCurrentStep] = useState(0);
-  const [answers, setAnswers] = useState(new Array(questions.length).fill(null));
+  const [answers, setAnswers] = useState([]);
   const [error, setError] = useState("");
+
+  const initSession = () => {
+    const newSession = generateAssessmentSession(12, previousQuestionIds);
+    setSession(newSession);
+    setAnswers(new Array(newSession.questions.length).fill(null));
+    setCurrentStep(0);
+    setError("");
+  };
+
+  useEffect(() => {
+    initSession();
+  }, [previousQuestionIds]);
+
+  if (!session) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center">
+        <div className="flex items-center gap-3 text-slate-500 font-medium">
+          <RefreshCw size={20} className="animate-spin text-indigo-600" />
+          <span>Generating personalized evaluation session...</span>
+        </div>
+      </div>
+    );
+  }
+
+  const currentQuestion = session.questions[currentStep];
+  const totalQuestions = session.questions.length;
+  const categoryInfo = WELLBEING_CATEGORIES[currentQuestion.category] || { label: currentQuestion.category };
 
   const handleSelectOption = (val) => {
     setError("");
-    const newAnswers = [...answers];
-    newAnswers[currentStep] = val;
-    setAnswers(newAnswers);
+    const updated = [...answers];
+    updated[currentStep] = { questionId: currentQuestion.id, value: val };
+    setAnswers(updated);
 
-    // Auto-advance with small delay for better visual cue
-    if (currentStep < questions.length - 1) {
+    // Auto advance smoothly
+    if (currentStep < totalQuestions - 1) {
       setTimeout(() => {
-        setCurrentStep(currentStep + 1);
-      }, 250);
+        setCurrentStep((prev) => prev + 1);
+      }, 200);
     }
   };
 
   const handleNext = () => {
-    if (answers[currentStep] === null) {
+    if (!answers[currentStep]) {
       setError("Please select an option before proceeding.");
       return;
     }
-    if (currentStep < questions.length - 1) {
-      setCurrentStep(currentStep + 1);
+    if (currentStep < totalQuestions - 1) {
+      setError("");
+      setCurrentStep((prev) => prev + 1);
     }
   };
 
   const handlePrevious = () => {
     setError("");
     if (currentStep > 0) {
-      setCurrentStep(currentStep - 1);
+      setCurrentStep((prev) => prev - 1);
     }
   };
 
   const handleSubmit = () => {
-    if (answers.includes(null)) {
-      setError("Please answer all questions before submitting.");
+    // Validate all questions answered
+    const unansweredIndex = answers.findIndex((ans) => !ans);
+    if (unansweredIndex !== -1) {
+      setCurrentStep(unansweredIndex);
+      setError("Please answer all questions before submitting your evaluation.");
       return;
     }
-    addAssessment(answers);
+
+    // Compute detailed result using assessment engine
+    const evaluationResult = calculateAssessmentResult(answers, session.questions);
+
+    // Record assessment session payload
+    const newAssessmentPayload = {
+      id: `as_${Date.now()}`,
+      date: new Date().toISOString().split("T")[0],
+      timestamp: new Date().toISOString(),
+      questionIds: session.questions.map((q) => q.id),
+      score: evaluationResult.rawScore,
+      percentageScore: evaluationResult.percentageScore,
+      riskLevel: evaluationResult.riskLevel,
+      statusBadgeColor: evaluationResult.statusBadgeColor,
+      hasCrisisFlag: evaluationResult.hasCrisisFlag,
+      categoryScores: evaluationResult.categoryScores,
+      summaryText: evaluationResult.summaryText,
+      recommendations: evaluationResult.recommendations,
+      responses: answers.map((a) => a.value),
+    };
+
+    addAssessment(newAssessmentPayload);
     navigate("/risk-report");
   };
 
-  const progressPercent = Math.round(((currentStep + 1) / questions.length) * 100);
+  const progressPercent = Math.round(((currentStep + 1) / totalQuestions) * 100);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#080B1A] text-slate-800 dark:text-slate-100 theme-transition overflow-x-hidden">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 theme-transition">
       <Navbar />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
           {/* Sidebar */}
@@ -139,134 +130,128 @@ function Assessment() {
             <Sidebar />
           </div>
 
-          {/* Main Questionnaire Box */}
-          <motion.div 
-            className="lg:col-span-9 space-y-8"
-            initial="hidden"
-            animate="visible"
-            variants={pageVariants}
-          >
+          {/* Main Assessment Container */}
+          <div className="lg:col-span-9 space-y-6">
             
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-left">
-              <div className="space-y-1">
-                <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                  Clinical Assessment
+            {/* Top Bar Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                  Wellbeing Evaluation
                 </h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
-                  10-question evaluation matching GAD-7 & PHQ-9 protocols
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  12-question adaptive screening session covering 10 health domains
                 </p>
               </div>
 
-              <div className="bg-indigo-500/10 border border-indigo-200/20 dark:border-indigo-800/30 text-indigo-600 dark:text-indigo-400 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5 shrink-0">
-                <ShieldQuestion size={15} />
-                <span>Question {currentStep + 1} of {questions.length}</span>
-              </div>
-            </div>
-
-            {/* Progress Bar container */}
-            <div className="space-y-2">
-              <div className="flex justify-between items-center text-xs font-bold text-slate-400 dark:text-slate-550">
-                <span>Progress</span>
-                <span>{progressPercent}% Complete</span>
-              </div>
-              <div className="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden">
-                <div
-                  className="bg-gradient-to-r from-indigo-500 via-purple-500 to-blue-500 h-full rounded-full transition-all duration-300"
-                  style={{ width: `${progressPercent}%` }}
-                ></div>
-              </div>
-            </div>
-
-            {/* Question Card Box */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-slate-200/60 dark:border-white/[0.06] shadow-xl space-y-8 min-h-[380px] flex flex-col justify-between theme-transition relative overflow-hidden">
-              
-              {/* Animated Question Content */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentStep}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  variants={questionVariants}
-                  className="space-y-6 text-left"
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <button
+                  onClick={initSession}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                  title="Generate a new random question set"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-3 py-1.5 rounded-full border border-indigo-200/20 dark:border-indigo-800/30">
-                      Category: {questions[currentStep].category}
-                    </span>
-                  </div>
-                  <h2 className="text-xl md:text-2xl font-black text-slate-800 dark:text-white leading-snug">
-                    {questions[currentStep].text}
-                  </h2>
-                  {error && (
-                    <div className="flex items-center gap-2 text-red-500 text-xs font-bold bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/30 px-4 py-2.5 rounded-xl w-fit">
-                      <Info size={14} />
-                      <span>{error}</span>
-                    </div>
-                  )}
+                  <RefreshCw size={13} />
+                  <span>Refresh Questions</span>
+                </button>
+                <div className="bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0">
+                  <ShieldQuestion size={14} />
+                  <span>Question {currentStep + 1} of {totalQuestions}</span>
+                </div>
+              </div>
+            </div>
 
-                  {/* Options Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
-                    {options.map((opt) => {
-                      const isSelected = answers[currentStep] === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          onClick={() => handleSelectOption(opt.value)}
-                          className={`text-left p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-between cursor-pointer group ${
-                            isSelected
-                              ? "bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-600/20"
-                              : "bg-slate-50/50 dark:bg-white/[0.02] border-slate-200 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:border-indigo-300 dark:hover:border-indigo-800/50 text-slate-700 dark:text-slate-200"
-                          }`}
-                        >
-                          <div className="flex justify-between items-center w-full">
-                            <span className="font-bold text-sm sm:text-base">{opt.label}</span>
-                            {isSelected ? (
-                              <CheckCircle2 size={18} className="text-white fill-indigo-800 dark:fill-indigo-950" />
-                            ) : (
-                              <div className="w-5 h-5 rounded-full border border-slate-300 dark:border-slate-750 group-hover:border-indigo-400" />
-                            )}
-                          </div>
-                          <span className={`text-xs mt-2 font-medium ${
-                            isSelected ? "text-indigo-200" : "text-slate-455 text-slate-400 dark:text-slate-500"
-                          }`}>
-                            {opt.desc}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </motion.div>
-              </AnimatePresence>
+            {/* Progress Indicator */}
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+              <div className="flex justify-between items-center text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span>Progress</span>
+                <span>{progressPercent}% Completed</span>
+              </div>
+              <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-indigo-600 dark:bg-indigo-500 h-full rounded-full transition-all duration-300 ease-out"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            </div>
 
-              {/* Navigation Controls */}
-              <div className="flex justify-between items-center border-t border-slate-100 dark:border-slate-800 pt-6">
+            {/* Question Box Card */}
+            <div className="bg-white dark:bg-slate-900 rounded-xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+              
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-slate-200 dark:border-slate-700">
+                  <span>Domain: {categoryInfo.label}</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white leading-snug">
+                  {currentQuestion.text}
+                </h2>
+              </div>
+
+              {error && (
+                <div className="flex items-center gap-2 text-rose-700 dark:text-rose-300 text-xs font-medium bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/40 p-3 rounded-lg">
+                  <Info size={15} className="shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {/* Options Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+                {currentQuestion.options.map((opt) => {
+                  const isSelected = answers[currentStep]?.value === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      onClick={() => handleSelectOption(opt.value)}
+                      className={`text-left p-4 rounded-xl border transition-all text-sm flex flex-col justify-between cursor-pointer ${
+                        isSelected
+                          ? "bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-600 dark:border-indigo-500 text-indigo-950 dark:text-indigo-100 font-medium shadow-xs"
+                          : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      <div className="flex justify-between items-center w-full">
+                        <span className="font-semibold">{opt.label}</span>
+                        {isSelected ? (
+                          <CheckCircle2 size={18} className="text-indigo-600 dark:text-indigo-400" />
+                        ) : (
+                          <div className="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600" />
+                        )}
+                      </div>
+                      {opt.desc && (
+                        <span className={`text-xs mt-1.5 ${isSelected ? "text-indigo-700 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400"}`}>
+                          {opt.desc}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Controls */}
+              <div className="flex justify-between items-center border-t border-slate-100 dark:border-slate-800 pt-5 mt-6">
                 <button
                   onClick={handlePrevious}
                   disabled={currentStep === 0}
-                  className={`flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm transition-colors cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                     currentStep === 0
-                      ? "text-slate-300 dark:text-slate-600 cursor-not-allowed"
-                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05]"
+                      ? "text-slate-300 dark:text-slate-700 cursor-not-allowed"
+                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`}
                 >
                   <ArrowLeft size={16} />
                   <span>Previous</span>
                 </button>
 
-                {currentStep === questions.length - 1 ? (
+                {currentStep === totalQuestions - 1 ? (
                   <button
                     onClick={handleSubmit}
-                    className="flex items-center gap-2 px-7 py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-2xl font-bold text-sm shadow-lg shadow-indigo-600/25 hover:shadow-indigo-600/40 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer btn-glow"
+                    className="flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold text-sm transition-colors shadow-xs cursor-pointer"
                   >
-                    <span>Submit Assessment</span>
+                    <span>Complete Evaluation</span>
                     <CheckCircle2 size={16} />
                   </button>
                 ) : (
                   <button
                     onClick={handleNext}
-                    className="flex items-center gap-2 px-6 py-3.5 bg-slate-900 hover:bg-slate-800 dark:bg-white/[0.08] dark:hover:bg-white/[0.12] text-white dark:text-slate-200 rounded-2xl font-bold text-sm shadow-md cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98]"
+                    className="flex items-center gap-1.5 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 rounded-lg font-semibold text-sm transition-colors cursor-pointer"
                   >
                     <span>Next Question</span>
                     <ArrowRight size={16} />
@@ -276,15 +261,15 @@ function Assessment() {
 
             </div>
 
-            {/* Disclaimer */}
-            <div className="flex items-start gap-2.5 p-4 bg-slate-50 dark:bg-white/[0.01] border border-slate-100 dark:border-white/[0.04] rounded-2xl max-w-2xl mx-auto">
-              <Info size={16} className="text-slate-400 dark:text-slate-500 shrink-0 mt-0.5" />
-              <p className="text-xs text-slate-400 dark:text-slate-500 leading-relaxed text-left font-medium">
-                Disclaimer: This questionnaire is clinically simulated for baseline evaluation. It does not constitute medical advice or diagnostic certification. For medical emergencies, immediately contact local emergency lifelines or trigger the rapidly accessible SOS safety button on our portal.
+            {/* Confidentiality Note */}
+            <div className="p-4 bg-slate-100/70 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60 rounded-xl text-xs text-slate-500 dark:text-slate-400 flex items-start gap-2.5">
+              <Info size={15} className="shrink-0 mt-0.5 text-slate-400" />
+              <p>
+                <strong>Clinical Note:</strong> This assessment evaluates current wellbeing markers across 10 functional domains. It is intended for screening and personal reflection, not formal clinical diagnosis.
               </p>
             </div>
 
-          </motion.div>
+          </div>
 
         </div>
       </div>

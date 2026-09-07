@@ -5,63 +5,30 @@ import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import {
   FileText,
-  Download,
-  Calendar,
+  FileDown,
+  CalendarDays,
   TrendingUp,
-  AlertTriangle,
-  CheckCircle
+  ClipboardCheck,
+  ChevronRight,
+  Info
 } from "lucide-react";
 
 function Reports() {
-  const { assessments, moodLogs, currentUser } = useContext(AppContext);
+  const { assessments, currentUser } = useContext(AppContext);
 
-  // Filter assessments based on current user patient ID
-  const patientAssessments = assessments.filter(a => a.patientId === currentUser?.id);
-  const sortedAssessments = [...patientAssessments].reverse();
+  const userAssessments = assessments ? [...assessments].reverse() : [];
 
-  const riskBadge = (level) => {
-    switch (level) {
-      case "High":
-        return "bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/20";
-      case "Medium":
-        return "bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20";
-      case "Low":
-        return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20";
-      default:
-        return "bg-slate-50 dark:bg-slate-800 text-slate-65 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700";
-    }
-  };
-
-  const moodColors = {
-    happy: { bar: "bg-amber-400", label: "😊 Happy" },
-    neutral: { bar: "bg-blue-400", label: "😐 Neutral" },
-    sad: { bar: "bg-indigo-400", label: "😢 Sad" },
-    angry: { bar: "bg-red-400", label: "😠 Angry" },
-    anxious: { bar: "bg-purple-400", label: "😰 Anxious" }
-  };
-
-  const moodCounts = {};
-  const moodLogsSafe = moodLogs || [];
-  moodLogsSafe.forEach((log) => {
-    moodCounts[log.mood] = (moodCounts[log.mood] || 0) + 1;
-  });
-  const totalMoods = moodLogsSafe.length;
-
-  const handleDownloadSingle = (assessment) => {
+  const handleDownloadSingle = (item) => {
     alert(
-      `PDF Report for assessment on ${assessment.date} downloaded (simulated).\nScore: ${assessment.score} | Risk: ${assessment.riskLevel}`
+      `Evaluation Report (${item.date})\nPercentage: ${item.percentageScore || Math.round((item.score / 30) * 100)}%\nStatus: ${item.riskLevel}\nReport summary downloaded.`
     );
   };
 
-  const handleDownloadAll = () => {
-    alert("All reports compiled and downloaded (simulated)");
-  };
-
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#080B1A] text-slate-800 dark:text-slate-100 theme-transition overflow-x-hidden relative">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 theme-transition">
       <Navbar />
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16 relative z-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
           {/* Sidebar */}
@@ -69,154 +36,99 @@ function Reports() {
             <Sidebar />
           </div>
 
-          {/* Main Content with 48px spacing between dashboard sections (space-y-12) */}
-          <div className="lg:col-span-9 space-y-12">
+          {/* Main Content Area */}
+          <div className="lg:col-span-9 space-y-6">
 
-            {/* Header */}
-            <div className="text-left space-y-2">
-              <h1 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-                Reports &amp; Analytics
-              </h1>
-              <p className="text-base text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                View your assessment history and mood reports
-              </p>
-            </div>
-
-            {/* Assessment History Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-[24px] p-8 border border-slate-200/60 dark:border-white/[0.06] shadow-sm theme-transition">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-11 h-11 rounded-2xl bg-indigo-500/10 flex items-center justify-center">
-                  <FileText size={20} className="text-indigo-600 dark:text-indigo-400" />
+            {/* Header Banner */}
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <FileText className="text-indigo-600 dark:text-indigo-400" size={20} />
+                  <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                    Progress & Evaluation History
+                  </h1>
                 </div>
-                <h2 className="text-lg font-black text-slate-800 dark:text-white">Previous Assessments</h2>
-              </div>
-
-              {sortedAssessments.length > 0 ? (
-                <div className="space-y-4">
-                  {sortedAssessments.map((assessment) => (
-                    <div
-                      key={assessment.id}
-                      className="flex items-center justify-between p-5 bg-slate-50 dark:bg-white/[0.01] rounded-2xl border border-slate-200/60 dark:border-white/[0.06] theme-transition"
-                    >
-                      {/* Left Side */}
-                      <div className="flex items-center gap-4 flex-wrap">
-                        <div className="flex items-center gap-2 text-sm text-slate-550 dark:text-slate-400 font-bold">
-                          <Calendar size={14} className="text-slate-400 dark:text-slate-500" />
-                          <span>{assessment.date}</span>
-                        </div>
-                        <div className="text-sm text-slate-800 dark:text-slate-200 font-semibold">
-                          Score: <span className="font-extrabold">{assessment.score}</span>
-                        </div>
-                        <span
-                          className={`text-xs font-bold px-3 py-1.5 rounded-xl ${riskBadge(
-                            assessment.riskLevel
-                          )}`}
-                        >
-                          {assessment.riskLevel === "High" && (
-                            <AlertTriangle size={12} className="inline mr-1 -mt-0.5" />
-                          )}
-                          {assessment.riskLevel === "Low" && (
-                            <CheckCircle size={12} className="inline mr-1 -mt-0.5" />
-                          )}
-                          {assessment.riskLevel} Risk
-                        </span>
-                      </div>
-
-                      {/* Right Side */}
-                      <div className="flex items-center gap-3 shrink-0">
-                        <Link
-                          to="/risk-report"
-                          className="text-indigo-65 text-indigo-600 dark:text-indigo-400 font-bold text-sm hover:underline transition"
-                        >
-                          View Report
-                        </Link>
-                        <button
-                          onClick={() => handleDownloadSingle(assessment)}
-                          className="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center hover:bg-indigo-500/20 transition cursor-pointer"
-                          title="Download PDF"
-                        >
-                          <Download size={14} className="text-indigo-600 dark:text-indigo-400" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-14 p-8">
-                  <div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4">
-                    <FileText size={28} className="text-slate-300 dark:text-slate-600" />
-                  </div>
-                  <p className="text-slate-500 dark:text-slate-400 font-bold text-sm mb-2">No assessments yet</p>
-                  <p className="text-slate-400 dark:text-slate-500 text-sm mb-5 font-semibold leading-relaxed">
-                    Take your first mental health assessment to see reports here.
-                  </p>
-                  <Link
-                    to="/assessment"
-                    className="inline-flex items-center gap-2 px-6 py-3.5 bg-indigo-600 text-white text-sm font-bold rounded-2xl hover:bg-indigo-750 hover:shadow-lg hover:shadow-indigo-600/20 transition cursor-pointer btn-glow"
-                  >
-                    Start Assessment
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {/* Mood Summary Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-[24px] p-8 border border-slate-200/60 dark:border-white/[0.06] shadow-sm theme-transition">
-              <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-purple-500/10 flex items-center justify-center">
-                    <TrendingUp size={20} className="text-purple-600 dark:text-purple-400" />
-                  </div>
-                  <h2 className="text-lg font-black text-slate-800 dark:text-white">Mood Trends Summary</h2>
-                </div>
-                <span className="text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-white/[0.02] px-3.5 py-2 rounded-xl border border-slate-200/60 dark:border-white/[0.06]">
-                  {totalMoods} {totalMoods === 1 ? "entry" : "entries"} total
-                </span>
-              </div>
-
-              {totalMoods > 0 ? (
-                <div className="space-y-6">
-                  {Object.keys(moodColors).map((mood) => {
-                    const count = moodCounts[mood] || 0;
-                    const percentage = totalMoods > 0 ? (count / totalMoods) * 100 : 0;
-
-                    return (
-                      <div key={mood} className="flex items-center gap-4">
-                        <span className="text-sm font-bold text-slate-65 text-slate-600 dark:text-slate-300 w-28 shrink-0">
-                          {moodColors[mood].label}
-                        </span>
-                        <div className="flex-1 bg-slate-100 dark:bg-slate-800 h-4 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${moodColors[mood].bar} transition-all duration-500`}
-                            style={{ width: `${percentage}%` }}
-                          />
-                        </div>
-                        <span className="text-sm font-bold text-slate-505 text-slate-500 dark:text-slate-400 w-8 text-right">
-                          {count}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="text-sm text-slate-400 dark:text-slate-500 text-center py-8 font-bold">
-                  No mood data logged yet. Start tracking your mood daily!
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Historical log of completed screening evaluations, score trends, and category reports.
                 </p>
-              )}
+              </div>
+
+              <Link
+                to="/assessment"
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5"
+              >
+                <ClipboardCheck size={15} />
+                <span>Take New Evaluation</span>
+              </Link>
             </div>
 
-            {/* Download All Reports Button */}
-            <div className="flex justify-center pt-4">
-              <button
-                onClick={handleDownloadAll}
-                className="flex items-center gap-3 px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black rounded-2xl transition shadow-lg shadow-indigo-600/25 cursor-pointer btn-glow"
-              >
-                <Download size={18} />
-                Download All Reports
-              </button>
+            {/* Evaluation Log Table */}
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs p-6 space-y-4">
+              <div className="flex justify-between items-center">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                  Completed Evaluations Log ({userAssessments.length})
+                </h2>
+              </div>
+
+              {userAssessments.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 uppercase font-bold tracking-wider">
+                      <tr>
+                        <th className="p-3">Evaluation Date</th>
+                        <th className="p-3">Score & Percentage</th>
+                        <th className="p-3">Primary Domain Concern</th>
+                        <th className="p-3">Severity Band</th>
+                        <th className="p-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {userAssessments.map((item, index) => {
+                        const pct = item.percentageScore || Math.round((item.score / 30) * 100);
+                        return (
+                          <tr key={item.id || index} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                            <td className="p-3 font-semibold text-slate-900 dark:text-white">
+                              {item.date}
+                            </td>
+                            <td className="p-3 text-slate-700 dark:text-slate-200 font-bold">
+                              {pct}%
+                            </td>
+                            <td className="p-3 text-slate-600 dark:text-slate-300">
+                              {item.highestCategory || "Stress & Wellbeing"}
+                            </td>
+                            <td className="p-3">
+                              <span className={`px-2.5 py-0.5 rounded text-[11px] font-bold border ${
+                                item.statusBadgeColor || "bg-indigo-50 text-indigo-700 border-indigo-200"
+                              }`}>
+                                {item.riskLevel}
+                              </span>
+                            </td>
+                            <td className="p-3 text-right">
+                              <button
+                                onClick={() => handleDownloadSingle(item)}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded font-semibold transition-colors cursor-pointer"
+                              >
+                                <FileDown size={13} />
+                                <span>Report</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="py-12 text-center text-xs text-slate-500 space-y-2">
+                  <Info size={24} className="mx-auto text-slate-400" />
+                  <p className="font-semibold text-slate-700 dark:text-slate-300">No Assessment History Found</p>
+                  <p>Complete your first screening test to start tracking progress.</p>
+                </div>
+              )}
             </div>
 
           </div>
+
         </div>
       </div>
     </div>

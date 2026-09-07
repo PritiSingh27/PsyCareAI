@@ -3,7 +3,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import { CalendarDays, Clock, CheckCircle, Star, User, X } from "lucide-react";
+import { CalendarDays, Clock, CheckCircle, Star, User, Check, ArrowRight, ShieldAlert } from "lucide-react";
 
 function AppointmentBooking() {
   const { doctors, bookAppointment } = useContext(AppContext);
@@ -16,7 +16,7 @@ function AppointmentBooking() {
 
   useEffect(() => {
     const doctorParam = searchParams.get("doctor");
-    if (doctorParam && doctors.length > 0) {
+    if (doctorParam && doctors && doctors.length > 0) {
       const found = doctors.find((d) => d.id === doctorParam);
       if (found) setSelectedDoctor(found);
     }
@@ -34,7 +34,6 @@ function AppointmentBooking() {
   };
 
   const upcomingDates = generateDates();
-
   const formatDateValue = (date) => date.toISOString().split("T")[0];
 
   const handleConfirmBooking = () => {
@@ -51,257 +50,200 @@ function AppointmentBooking() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120] text-slate-800 dark:text-slate-100 theme-transition">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 theme-transition">
       <Navbar />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-
+          
           {/* Sidebar */}
           <div className="lg:col-span-3">
             <Sidebar />
           </div>
 
-          {/* Main Content */}
-          <div className="lg:col-span-9 space-y-8">
-
-            {/* Header */}
-            <div className="glass-card rounded-3xl p-8 border border-white dark:border-slate-800 bg-gradient-to-r from-indigo-50/50 to-purple-50/50 dark:from-indigo-950/20 dark:to-purple-950/20 relative overflow-hidden theme-transition">
-              <div className="space-y-3 z-10 relative">
-                <h1 className="text-3xl md:text-4xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
-                  <CalendarDays className="text-indigo-500 dark:text-indigo-400" size={32} />
-                  Book an Appointment
-                </h1>
-                <p className="text-base text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                  Select a doctor, pick a date, choose a time slot — and you're all set for professional support.
+          {/* Booking Content Container */}
+          <div className="lg:col-span-9 space-y-6">
+            
+            {/* Header Banner */}
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <CalendarDays className="text-indigo-600 dark:text-indigo-400" size={20} />
+                  <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                    Schedule Doctor Consultation
+                  </h1>
+                </div>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Book a confidential 1-on-1 session with a campus clinician or specialist.
                 </p>
               </div>
-              <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-indigo-100/40 dark:bg-indigo-950/20 rounded-full blur-3xl" />
+
+              <Link
+                to="/appointments"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+              >
+                View Existing Bookings
+              </Link>
             </div>
 
-            {/* Step 1 – Select Doctor */}
-            <div className="space-y-5">
-              <h2 className="text-lg font-bold text-slate-700 dark:text-slate-200 flex items-center gap-3">
-                <span className="w-8 h-8 rounded-full bg-indigo-500 text-white flex items-center justify-center text-sm font-black">1</span>
-                Select a Doctor
-              </h2>
-
-              {selectedDoctor ? (
-                <div className="glass-card rounded-3xl p-6 border border-indigo-200 dark:border-indigo-800/40 bg-gradient-to-br from-indigo-50/60 to-white dark:from-indigo-950/20 dark:to-slate-900 flex items-center gap-5 relative theme-transition">
-                  <img
-                    src={selectedDoctor.avatar}
-                    alt={selectedDoctor.name}
-                    className="w-16 h-16 rounded-2xl object-cover ring-2 ring-indigo-200 dark:ring-indigo-800/40"
-                  />
-                  <div className="flex-1">
-                    <h3 className="text-lg font-bold text-slate-800 dark:text-white">{selectedDoctor.name}</h3>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">{selectedDoctor.specialization}</p>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <Star className="text-amber-400 fill-amber-400" size={14} />
-                      <span className="text-sm font-bold text-slate-600 dark:text-slate-300">{selectedDoctor.rating}</span>
-                      <span className="text-sm text-slate-400 dark:text-slate-500 ml-1">({selectedDoctor.reviews} reviews)</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => { setSelectedDoctor(null); setSelectedTime(null); }}
-                    className="absolute top-4 right-4 p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/20 text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 transition-colors cursor-pointer"
-                  >
-                    <X size={16} />
-                  </button>
+            {/* Success Feedback View */}
+            {showSuccess ? (
+              <div className="bg-white dark:bg-slate-900 p-8 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs text-center space-y-5 py-12">
+                <div className="w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-200 dark:border-emerald-800">
+                  <CheckCircle size={30} />
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {doctors.map((doc) => (
-                    <button
-                      key={doc.id}
-                      onClick={() => { setSelectedDoctor(doc); setSelectedTime(null); }}
-                      className="glass-card rounded-3xl p-5 border border-white dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-800/40 hover:shadow-lg transition-all duration-300 flex items-center gap-4 text-left group cursor-pointer theme-transition"
-                    >
-                      <img
-                        src={doc.avatar}
-                        alt={doc.name}
-                        className="w-14 h-14 rounded-2xl object-cover ring-2 ring-slate-100 dark:ring-slate-700 group-hover:ring-indigo-200 dark:group-hover:ring-indigo-800/40 transition-all"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-sm font-bold text-slate-800 dark:text-white truncate">{doc.name}</h3>
-                        <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">{doc.specialization}</p>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <Star className="text-amber-400 fill-amber-400" size={12} />
-                          <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{doc.rating}</span>
-                          <span className="text-xs text-slate-400 dark:text-slate-500 ml-1">{doc.price}</span>
+                
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                    Consultation Request Submitted!
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Your session request with <strong>{selectedDoctor?.name}</strong> on <strong>{selectedDate}</strong> at <strong>{selectedTime}</strong> has been submitted. The doctor will review and confirm your session.
+                  </p>
+                </div>
+
+                <div className="flex justify-center gap-3 pt-2">
+                  <button
+                    onClick={handleBookAnother}
+                    className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Book Another Session
+                  </button>
+                  <Link
+                    to="/dashboard"
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition-colors"
+                  >
+                    Return to Dashboard
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Step 1: Doctor Selection */}
+                <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">Select a Specialist</h2>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    {doctors && doctors.map((doc) => {
+                      const isSelected = selectedDoctor?.id === doc.id;
+                      return (
+                        <div
+                          key={doc.id}
+                          onClick={() => setSelectedDoctor(doc)}
+                          className={`p-4 rounded-xl border transition-colors cursor-pointer text-xs flex items-start gap-3.5 ${
+                            isSelected
+                              ? "bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-500 text-indigo-950 dark:text-indigo-100"
+                              : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 hover:border-slate-300"
+                          }`}
+                        >
+                          <img
+                            src={doc.avatar || "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=150"}
+                            alt={doc.name}
+                            className="w-12 h-12 rounded-lg object-cover shrink-0"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-start">
+                              <h3 className="font-semibold text-slate-900 dark:text-white truncate">{doc.name}</h3>
+                              {isSelected && <Check size={16} className="text-indigo-600 shrink-0" />}
+                            </div>
+                            <p className="text-[11px] text-slate-500 truncate mt-0.5">{doc.specialization}</p>
+                            <div className="flex items-center gap-3 mt-2 text-[11px] text-slate-500">
+                              <span>Experience: {doc.experience || "8 yrs"}</span>
+                              <span>Fee: {doc.price || "Free (Campus)"}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Step 2: Date & Time Selection */}
+                {selectedDoctor && (
+                  <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+                      <h2 className="text-base font-semibold text-slate-900 dark:text-white">Choose Date & Time Slot</h2>
+                    </div>
+
+                    {/* Date Picker Buttons */}
+                    <div className="space-y-2">
+                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Available Dates</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+                        {upcomingDates.map((dateObj) => {
+                          const dateStr = formatDateValue(dateObj);
+                          const dayName = dateObj.toLocaleDateString("en-US", { weekday: "short" });
+                          const monthDay = dateObj.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+                          const isSelected = selectedDate === dateStr;
+
+                          return (
+                            <button
+                              key={dateStr}
+                              onClick={() => setSelectedDate(dateStr)}
+                              className={`p-2.5 rounded-lg border text-center transition-colors cursor-pointer text-xs ${
+                                isSelected
+                                  ? "bg-indigo-600 text-white border-indigo-600 font-semibold"
+                                  : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 text-slate-700 dark:text-slate-300"
+                              }`}
+                            >
+                              <div className="text-[11px] opacity-80">{dayName}</div>
+                              <div className="font-bold mt-0.5">{monthDay}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Time Slot Buttons */}
+                    {selectedDate && (
+                      <div className="space-y-2 pt-2">
+                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Select Time Slot</label>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                          {["9:00 AM", "10:30 AM", "11:30 AM", "2:00 PM", "3:30 PM", "4:30 PM"].map((slot) => {
+                            const isSelected = selectedTime === slot;
+                            return (
+                              <button
+                                key={slot}
+                                onClick={() => setSelectedTime(slot)}
+                                className={`p-2.5 rounded-lg border text-center transition-colors cursor-pointer text-xs flex items-center justify-center gap-1.5 ${
+                                  isSelected
+                                    ? "bg-indigo-600 text-white border-indigo-600 font-semibold"
+                                    : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 text-slate-700 dark:text-slate-300"
+                                }`}
+                              >
+                                <Clock size={14} />
+                                <span>{slot}</span>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
-                      <User className="text-slate-300 dark:text-slate-600 group-hover:text-indigo-400 transition-colors" size={20} />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+                    )}
 
-            {/* Step 2 – Select Date */}
-            {selectedDoctor && (
-              <div className="space-y-5">
-                <h2 className="text-lg font-bold text-slate-700 dark:text-slate-200 flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-full bg-indigo-500 text-white flex items-center justify-center text-sm font-black">2</span>
-                  Choose a Date
-                </h2>
-
-                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-3">
-                  {upcomingDates.map((date) => {
-                    const dateVal = formatDateValue(date);
-                    const isSelected = selectedDate === dateVal;
-                    return (
-                      <button
-                        key={dateVal}
-                        onClick={() => setSelectedDate(dateVal)}
-                        className={`bg-white dark:bg-slate-900 border rounded-2xl p-4 text-center transition-all duration-200 hover:shadow-md cursor-pointer theme-transition ${
-                          isSelected
-                            ? "bg-indigo-500 dark:bg-indigo-600 border-indigo-500 dark:border-indigo-600 text-white shadow-lg shadow-indigo-200 dark:shadow-indigo-950/30"
-                            : "border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700"
-                        }`}
-                      >
-                        <p className={`text-xs font-bold uppercase tracking-wide ${isSelected ? "text-indigo-100" : "text-slate-400 dark:text-slate-500"}`}>
-                          {date.toLocaleDateString("en-US", { weekday: "short" })}
-                        </p>
-                        <p className={`text-xl font-black mt-1 ${isSelected ? "text-white" : "text-slate-700 dark:text-slate-200"}`}>
-                          {date.getDate()}
-                        </p>
-                        <p className={`text-xs font-semibold mt-0.5 ${isSelected ? "text-indigo-100" : "text-slate-400 dark:text-slate-500"}`}>
-                          {date.toLocaleDateString("en-US", { month: "short" })}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                    {/* Final Confirm Button */}
+                    {selectedDate && selectedTime && (
+                      <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                        <button
+                          onClick={handleConfirmBooking}
+                          className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-colors shadow-xs flex items-center gap-2 cursor-pointer"
+                        >
+                          <span>Confirm Booking with {selectedDoctor.name}</span>
+                          <ArrowRight size={15} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
             )}
 
-            {/* Step 3 – Select Time Slot */}
-            {selectedDoctor && selectedDate && (
-              <div className="space-y-5">
-                <h2 className="text-lg font-bold text-slate-700 dark:text-slate-200 flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-full bg-indigo-500 text-white flex items-center justify-center text-sm font-black">3</span>
-                  Pick a Time Slot
-                </h2>
-
-                <div className="flex flex-wrap gap-3">
-                  {selectedDoctor.availability.map((slot) => {
-                    const isSelected = selectedTime === slot;
-                    return (
-                      <button
-                        key={slot}
-                        onClick={() => setSelectedTime(slot)}
-                        className={`px-5 py-3 rounded-full text-sm font-bold border transition-all duration-200 cursor-pointer ${
-                          isSelected
-                            ? "bg-indigo-500 dark:bg-indigo-600 border-indigo-500 dark:border-indigo-600 text-white shadow-lg shadow-indigo-200 dark:shadow-indigo-950/30"
-                            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-300 dark:hover:border-indigo-700 hover:text-indigo-600 dark:hover:text-indigo-400"
-                        }`}
-                      >
-                        <Clock size={14} className={`inline mr-2 -mt-0.5 ${isSelected ? "text-white" : "text-slate-400 dark:text-slate-500"}`} />
-                        {slot}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Confirm & Book Summary */}
-            {selectedDoctor && selectedDate && selectedTime && (
-              <div className="glass-card rounded-3xl p-8 border border-indigo-100 dark:border-indigo-800/30 bg-gradient-to-br from-indigo-50/40 to-purple-50/30 dark:from-indigo-950/20 dark:to-purple-950/10 space-y-6 theme-transition">
-                <h2 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                  <CheckCircle className="text-green-500 dark:text-green-400" size={22} />
-                  Appointment Summary
-                </h2>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="bg-white/80 dark:bg-slate-800/60 rounded-2xl p-5 border border-slate-100 dark:border-slate-700 theme-transition">
-                    <p className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-2">Doctor</p>
-                    <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{selectedDoctor.name}</p>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">{selectedDoctor.specialization}</p>
-                  </div>
-                  <div className="bg-white/80 dark:bg-slate-800/60 rounded-2xl p-5 border border-slate-100 dark:border-slate-700 theme-transition">
-                    <p className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-2">Date</p>
-                    <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
-                      {new Date(selectedDate + "T00:00:00").toLocaleDateString("en-US", {
-                        weekday: "long",
-                        month: "long",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
-                    </p>
-                  </div>
-                  <div className="bg-white/80 dark:bg-slate-800/60 rounded-2xl p-5 border border-slate-100 dark:border-slate-700 theme-transition">
-                    <p className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-2">Time Slot</p>
-                    <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{selectedTime}</p>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleConfirmBooking}
-                  className="w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold text-sm shadow-lg shadow-indigo-200 dark:shadow-indigo-950/30 hover:shadow-xl transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
-                >
-                  Confirm Appointment
-                </button>
-              </div>
-            )}
           </div>
+
         </div>
       </div>
-
-      {/* Success Modal */}
-      {showSuccess && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl relative border border-slate-200 dark:border-slate-800 theme-transition animate-fadeIn">
-            <button
-              onClick={() => setShowSuccess(false)}
-              className="absolute top-4 right-4 p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors cursor-pointer"
-            >
-              <X size={16} />
-            </button>
-
-            <div className="flex justify-center mb-6">
-              <div className="w-20 h-20 rounded-full bg-green-50 dark:bg-green-950/20 flex items-center justify-center">
-                <CheckCircle className="text-green-500 dark:text-green-400" size={48} />
-              </div>
-            </div>
-
-            <h2 className="text-2xl font-black text-slate-800 dark:text-white mb-3">Appointment Booked!</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed mb-5">
-              Your appointment with <span className="font-bold text-slate-700 dark:text-slate-200">{selectedDoctor?.name}</span> on{" "}
-              <span className="font-bold text-slate-700 dark:text-slate-200">
-                {selectedDate &&
-                  new Date(selectedDate + "T00:00:00").toLocaleDateString("en-US", {
-                    month: "long",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
-              </span>{" "}
-              at <span className="font-bold text-slate-700 dark:text-slate-200">{selectedTime}</span> has been successfully booked.
-            </p>
-
-            <div className="inline-flex items-center gap-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 rounded-full px-4 py-2 mb-6">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-              <span className="text-xs font-bold text-amber-700 dark:text-amber-400">Status: Pending Approval</span>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <Link
-                to="/dashboard"
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold text-sm shadow-lg shadow-indigo-200 dark:shadow-indigo-950/30 hover:shadow-xl transition-all duration-300 inline-block"
-              >
-                View Dashboard
-              </Link>
-              <button
-                onClick={handleBookAnother}
-                className="w-full py-3.5 rounded-2xl border-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm hover:border-indigo-300 dark:hover:border-indigo-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all duration-300 cursor-pointer"
-              >
-                Book Another
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
