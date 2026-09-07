@@ -146,12 +146,10 @@ export const AppContextProvider = ({ children }) => {
 
   // 4. Mood Logs
   const [moodLogs, setMoodLogs] = useState(() => loadState("psycare_moods", [
-    { date: "2026-06-29", mood: "happy", notes: "Had a great team sync today, feeling very productive." },
-    { date: "2026-06-30", mood: "neutral", notes: "A bit tired, but overall fine." },
-    { date: "2026-07-01", mood: "sad", notes: "Felt slightly overwhelmed with tasks and personal goals." },
-    { date: "2026-07-02", mood: "anxious", notes: "Slept poorly, nervous about upcoming milestone." },
-    { date: "2026-07-03", mood: "happy", notes: "Took a long walk in the evening, feeling refreshed." },
-    { date: "2026-07-04", mood: "neutral", notes: "Resting today, catching up on reading." }
+    { id: "m-1", patientId: "u1", date: "2026-07-01", mood: "happy", intensity: 4, notes: "Had a productive day, feeling positive." },
+    { id: "m-2", patientId: "u1", date: "2026-07-02", mood: "neutral", intensity: 3, notes: "Balanced workday with slight fatigue." },
+    { id: "m-3", patientId: "u1", date: "2026-07-03", mood: "anxious", intensity: 2, notes: "Felt nervous about upcoming milestone." },
+    { id: "m-4", patientId: "u1", date: "2026-07-04", mood: "happy", intensity: 5, notes: "Took a long walk in the evening, feeling refreshed." }
   ]));
 
   // 5. Assessments
@@ -362,12 +360,20 @@ export const AppContextProvider = ({ children }) => {
     }
   };
 
-  // Mood Tracking
-  const addMoodLog = (mood, notes, date = new Date().toISOString().split("T")[0]) => {
+  // Mood Tracking (Patient Isolated, Single Daily Entry Editable)
+  const addMoodLog = (mood, intensity = 3, notes = "", date = new Date().toISOString().split("T")[0]) => {
+    const patientId = currentUser?.id || "u1";
     const cleanDate = date;
-    const newLog = { date: cleanDate, mood, notes };
+    const newLog = { 
+      id: `m_${patientId}_${cleanDate}`,
+      patientId, 
+      date: cleanDate, 
+      mood, 
+      intensity: Number(intensity) || 3, 
+      notes 
+    };
     setMoodLogs(prev => {
-      const filtered = prev.filter(log => log.date !== cleanDate);
+      const filtered = prev.filter(log => !(log.patientId === patientId && log.date === cleanDate));
       return [...filtered, newLog].sort((a, b) => new Date(a.date) - new Date(b.date));
     });
   };

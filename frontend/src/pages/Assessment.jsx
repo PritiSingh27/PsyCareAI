@@ -137,10 +137,10 @@ function Assessment() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
               <div>
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  Wellbeing Evaluation
+                  AI-Supported Mental Health Assessment
                 </h1>
                 <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                  12-question adaptive screening session covering 10 health domains
+                  Complete this structured AI-supported mental-health assessment to evaluate your current emotional wellbeing and receive tailored guidance.
                 </p>
               </div>
 

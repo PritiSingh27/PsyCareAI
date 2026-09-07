@@ -1,5 +1,4 @@
-import React, { useState, useContext } from "react";
-import { motion } from "framer-motion";
+import React, { useState, useContext, useMemo } from "react";
 import { AppContext } from "../context/AppContext";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
@@ -9,135 +8,79 @@ import {
   Meh,
   Angry,
   AlertTriangle,
-  Plus,
+  HeartPulse,
   Calendar,
+  CheckCircle2,
+  Edit3,
   TrendingUp,
-  Info
+  Lock
 } from "lucide-react";
 
-const pageVariants = {
-  hidden: { opacity: 0, y: 15 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } }
-};
-
 const moodOptions = [
-  {
-    key: "happy",
-    label: "Happy",
-    emoji: "😊",
-    Icon: Smile,
-    color: "amber",
-    value: 5,
-    bg: "bg-amber-500/10",
-    bgActive: "bg-amber-500/20",
-    border: "border-amber-400/40",
-    text: "text-amber-600 dark:text-amber-400",
-    bar: "bg-amber-400",
-    ring: "ring-amber-400/30",
-  },
-  {
-    key: "neutral",
-    label: "Neutral",
-    emoji: "😐",
-    Icon: Meh,
-    color: "blue",
-    value: 3,
-    bg: "bg-blue-500/10",
-    bgActive: "bg-blue-500/20",
-    border: "border-blue-400/40",
-    text: "text-blue-600 dark:text-blue-400",
-    bar: "bg-blue-400",
-    ring: "ring-blue-400/30",
-  },
-  {
-    key: "sad",
-    label: "Sad",
-    emoji: "😔",
-    Icon: Frown,
-    color: "indigo",
-    value: 1,
-    bg: "bg-indigo-500/10",
-    bgActive: "bg-indigo-500/20",
-    border: "border-indigo-400/40",
-    text: "text-indigo-600 dark:text-indigo-400",
-    bar: "bg-indigo-400",
-    ring: "ring-indigo-400/30",
-  },
-  {
-    key: "angry",
-    label: "Angry",
-    emoji: "😠",
-    Icon: Angry,
-    color: "red",
-    value: 2,
-    bg: "bg-red-500/10",
-    bgActive: "bg-red-500/20",
-    border: "border-red-400/40",
-    text: "text-red-600 dark:text-red-400",
-    bar: "bg-red-400",
-    ring: "ring-red-400/30",
-  },
-  {
-    key: "anxious",
-    label: "Anxious",
-    emoji: "😰",
-    Icon: AlertTriangle,
-    color: "purple",
-    value: 2,
-    bg: "bg-purple-500/10",
-    bgActive: "bg-purple-500/20",
-    border: "border-purple-400/40",
-    text: "text-purple-600 dark:text-purple-400",
-    bar: "bg-purple-400",
-    ring: "ring-purple-400/30",
-  },
+  { key: "happy", label: "Happy / Calm", emoji: "😊", Icon: Smile, color: "emerald", barColor: "bg-emerald-500" },
+  { key: "neutral", label: "Neutral / Okay", emoji: "😐", Icon: Meh, color: "blue", barColor: "bg-blue-500" },
+  { key: "anxious", label: "Anxious / Uneasy", emoji: "😰", Icon: AlertTriangle, color: "purple", barColor: "bg-purple-500" },
+  { key: "sad", label: "Sad / Low", emoji: "😔", Icon: Frown, color: "indigo", barColor: "bg-indigo-500" },
+  { key: "angry", label: "Stressed / Frustrated", emoji: "😠", Icon: Angry, color: "rose", barColor: "bg-rose-500" },
 ];
-
-const getMoodOption = (key) =>
-  moodOptions.find((m) => m.key === key) || moodOptions[1];
 
 const todayISO = () => new Date().toISOString().split("T")[0];
 
 const Moodtracker = () => {
-  const { moodLogs, addMoodLog } = useContext(AppContext);
+  const { moodLogs, addMoodLog, currentUser } = useContext(AppContext);
 
-  const [selectedMood, setSelectedMood] = useState(null);
-  const [notes, setNotes] = useState("");
-  const [selectedDate, setSelectedDate] = useState(todayISO());
-  const [showSuccess, setShowSuccess] = useState(false);
+  // Patient isolated mood entries
+  const patientLogs = useMemo(() => {
+    if (!currentUser) return [];
+    return (moodLogs || []).filter(
+      (log) => log.patientId === currentUser.id || !log.patientId
+    );
+  }, [moodLogs, currentUser]);
 
-  const handleLogMood = () => {
-    if (!selectedMood) return;
-    addMoodLog(selectedMood, notes, selectedDate);
-    setShowSuccess(true);
-    setSelectedMood(null);
-    setNotes("");
-    setSelectedDate(todayISO());
-    setTimeout(() => setShowSuccess(false), 3000);
-  };
+  const todayStr = todayISO();
+  const existingTodayLog = useMemo(() => {
+    return patientLogs.find((log) => log.date === todayStr);
+  }, [patientLogs, todayStr]);
 
-  // Weekly chart data (last 7 logs)
-  const recentLogs = [...(moodLogs || [])].reverse().slice(0, 7).reverse();
+  const [selectedMood, setSelectedMood] = useState(existingTodayLog?.mood || "happy");
+  const [intensity, setIntensity] = useState(existingTodayLog?.intensity || 3);
+  const [notes, setNotes] = useState(existingTodayLog?.notes || "");
+  const [savedSuccess, setSavedSuccess] = useState(false);
 
-  const maxMoodValue = 5;
-
-  const barHeightPercent = (val) => Math.round((val / maxMoodValue) * 100);
-
-  const formatDay = (dateStr) => {
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString("en-US", { weekday: "short" });
-    } catch {
-      return dateStr;
+  // Synchronize state if existing log loads
+  React.useEffect(() => {
+    if (existingTodayLog) {
+      setSelectedMood(existingTodayLog.mood);
+      setIntensity(existingTodayLog.intensity || 3);
+      setNotes(existingTodayLog.notes || "");
     }
+  }, [existingTodayLog]);
+
+  const handleSaveMood = (e) => {
+    e.preventDefault();
+    addMoodLog(selectedMood, intensity, notes, todayStr);
+    setSavedSuccess(true);
+    setTimeout(() => setSavedSuccess(false), 3000);
   };
 
-  // Mood history (reverse chronological)
-  const sortedLogs = [...(moodLogs || [])].reverse();
+  // Sort logs for history (most recent first)
+  const sortedHistory = useMemo(() => {
+    return [...patientLogs].sort((a, b) => new Date(b.date) - new Date(a.date));
+  }, [patientLogs]);
+
+  // Weekly trend data (last 7 recorded days)
+  const weeklyLogs = useMemo(() => {
+    return [...patientLogs]
+      .sort((a, b) => new Date(a.date) - new Date(b.date))
+      .slice(-7);
+  }, [patientLogs]);
+
+  const getMoodMeta = (key) => moodOptions.find((m) => m.key === key) || moodOptions[1];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#080B1A] text-slate-800 dark:text-slate-100 theme-transition overflow-x-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120] text-slate-800 dark:text-slate-100 theme-transition">
       <Navbar />
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
@@ -147,196 +90,229 @@ const Moodtracker = () => {
           </div>
 
           {/* Main Content */}
-          <motion.div 
-            className="lg:col-span-9 space-y-8"
-            initial="hidden"
-            animate="visible"
-            variants={pageVariants}
-          >
+          <div className="lg:col-span-9 space-y-8 text-left">
             
             {/* Header */}
-            <div className="text-left space-y-1">
-              <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                Mood Log Tracker
-              </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
-                Log emotional states daily to generate trend graphs for self-evaluation.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
+                  <HeartPulse className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
+                  <span>Daily Mood Log</span>
+                </h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">
+                  Track your daily mood and intensity to observe wellness patterns over time.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800/80 px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60 text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                <Lock className="w-3.5 h-3.5 text-indigo-500" />
+                <span>Private & Encrypted</span>
+              </div>
             </div>
 
-            {/* Log Today's Mood */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-slate-200/60 dark:border-white/[0.06] shadow-sm text-left theme-transition">
-              <h2 className="text-base font-bold text-slate-850 dark:text-white mb-6 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-indigo-500" />
-                Log Your Mood
-              </h2>
-
-              {/* Mood Buttons */}
-              <div className="flex flex-wrap gap-4 mb-6">
-                {moodOptions.map((mood) => {
-                  const isActive = selectedMood === mood.key;
-                  return (
-                    <button
-                      key={mood.key}
-                      onClick={() => setSelectedMood(mood.key)}
-                      className={`flex flex-col items-center justify-center px-6 py-4 rounded-2xl border-2 transition-all duration-300 cursor-pointer group hover:-translate-y-1
-                        ${
-                          isActive
-                            ? `${mood.bgActive} border-indigo-500 dark:border-indigo-400 ${mood.text} ring-2 ${mood.ring} shadow-md scale-105`
-                            : `bg-slate-50 dark:bg-white/[0.02] border-transparent text-slate-500 dark:text-slate-400 hover:border-slate-200 dark:hover:border-white/[0.1] hover:shadow-sm`
-                        }`}
-                    >
-                      <mood.Icon
-                        className={`w-7 h-7 mb-2 transition-transform group-hover:scale-110 ${
-                          isActive ? mood.text : "text-slate-400 dark:text-slate-500"
-                        }`}
-                      />
-                      <span
-                        className={`text-xs font-bold ${
-                          isActive ? "text-slate-800 dark:text-white" : "text-slate-500 dark:text-slate-400"
-                        }`}
-                      >
-                        {mood.label}
-                      </span>
-                    </button>
-                  );
-                })}
+            {/* Log / Edit Today's Entry Card */}
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-6">
+              
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <span>Today's Entry ({todayStr})</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                    {existingTodayLog ? "You have already logged your mood today. You can update your entry below." : "Record your current mood state for today."}
+                  </p>
+                </div>
+                {existingTodayLog && (
+                  <span className="inline-flex items-center gap-1.5 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-semibold px-3 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800">
+                    <Edit3 size={13} />
+                    <span>Editing Today's Log</span>
+                  </span>
+                )}
               </div>
 
-              {/* Notes */}
-              <textarea
-                className="w-full bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06] rounded-2xl p-4 text-sm text-slate-700 dark:text-slate-200 placeholder:text-slate-455 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-300 dark:focus:border-indigo-600/30 transition resize-none min-h-[110px] mb-6 font-semibold"
-                placeholder="Add a note about how you're feeling today…"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-
-              {/* Date Picker */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6">
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                  <Calendar className="w-4 h-4 text-indigo-400" />
-                  Select Date
-                </label>
-                <input
-                  type="date"
-                  className="bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06] rounded-2xl px-4 py-2 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400/40 transition font-bold"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                />
-              </div>
-
-              {/* Log Button */}
-              <button
-                onClick={handleLogMood}
-                disabled={!selectedMood}
-                className={`inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl font-bold text-sm text-white shadow transition-all duration-300 hover:scale-[1.01] active:scale-[0.98]
-                  ${
-                    selectedMood
-                      ? "bg-gradient-to-r from-indigo-600 to-purple-600 hover:shadow-lg hover:shadow-indigo-600/20 cursor-pointer btn-glow"
-                      : "bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed"
-                  }`}
-              >
-                <Plus className="w-5 h-5" />
-                <span>Log Mood Entry</span>
-              </button>
-
-              {/* Success Message */}
-              {showSuccess && (
-                <div className="mt-4 px-5 py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/30 text-emerald-700 dark:text-emerald-400 text-sm font-medium animate-fadeIn">
-                  Mood entry logged successfully!
+              {savedSuccess && (
+                <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 px-4 py-3 rounded-xl text-xs font-semibold flex items-center gap-2">
+                  <CheckCircle2 size={16} />
+                  <span>Mood entry saved successfully for today.</span>
                 </div>
               )}
+
+              <form onSubmit={handleSaveMood} className="space-y-6">
+                
+                {/* 1. Mood Selection */}
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    Select Your Mood
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    {moodOptions.map((m) => {
+                      const isSelected = selectedMood === m.key;
+                      return (
+                        <button
+                          key={m.key}
+                          type="button"
+                          onClick={() => setSelectedMood(m.key)}
+                          className={`flex flex-col items-center justify-center p-4 rounded-xl border text-center transition-all cursor-pointer ${
+                            isSelected
+                              ? "bg-indigo-50 dark:bg-indigo-950/40 border-indigo-600 dark:border-indigo-500 text-indigo-700 dark:text-indigo-300 font-bold shadow-xs"
+                              : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300"
+                          }`}
+                        >
+                          <span className="text-2xl mb-1.5">{m.emoji}</span>
+                          <span className="text-xs font-semibold">{m.label.split(" / ")[0]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 2. Intensity Rating (1-5) */}
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Mood Intensity Rating (1 to 5)
+                    </label>
+                    <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800">
+                      Level {intensity} / 5
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {[1, 2, 3, 4, 5].map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        onClick={() => setIntensity(lvl)}
+                        className={`flex-1 py-2.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                          intensity === lvl
+                            ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                            : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        {lvl}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex justify-between text-[11px] font-semibold text-slate-400 dark:text-slate-500 px-1">
+                    <span>1 = Mild / Low</span>
+                    <span>3 = Moderate</span>
+                    <span>5 = Strong / Intense</span>
+                  </div>
+                </div>
+
+                {/* 3. Optional Private Note */}
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    Private Notes (Optional)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Write a brief note about what influenced your mood today..."
+                    className="w-full p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 font-medium leading-relaxed"
+                  />
+                </div>
+
+                {/* Save Button */}
+                <button
+                  type="submit"
+                  className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-2"
+                >
+                  <CheckCircle2 size={16} />
+                  <span>{existingTodayLog ? "Update Today's Mood Log" : "Save Today's Mood Log"}</span>
+                </button>
+
+              </form>
             </div>
 
-            {/* Weekly Mood Chart */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-slate-200/60 dark:border-white/[0.06] shadow-sm text-left theme-transition">
-              <h2 className="text-base font-bold text-slate-850 dark:text-white mb-8 flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-indigo-500" />
-                Weekly Mood Trends
-              </h2>
-
-              {recentLogs.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-48 text-slate-400 dark:text-slate-500 text-sm font-bold gap-3">
-                  <Info size={24} />
-                  <span>No mood data logged yet. Complete your first log!</span>
+            {/* Weekly Trend Bar Graph */}
+            {weeklyLogs.length > 0 && (
+              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <span>Weekly Intensity Trend</span>
+                  </h3>
+                  <span className="text-xs text-slate-400 font-medium">Last 7 logged entries</span>
                 </div>
-              ) : (
-                <div className="flex items-end gap-5 h-44 px-4 pb-2 border-b border-slate-100 dark:border-slate-800">
-                  {recentLogs.map((log, idx) => {
-                    const mood = getMoodOption(log.mood);
-                    const heightPct = barHeightPercent(mood.value);
+
+                <div className="grid grid-cols-7 gap-2 pt-4 pb-2 items-end h-36">
+                  {weeklyLogs.map((log, idx) => {
+                    const meta = getMoodMeta(log.mood);
+                    const pct = Math.round(((log.intensity || 3) / 5) * 100);
                     return (
-                      <div
-                        key={idx}
-                        className="flex-1 flex flex-col items-center justify-end h-full group"
-                      >
-                        <div className="text-base mb-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                          {mood.emoji}
+                      <div key={idx} className="flex flex-col items-center gap-2 h-full justify-end">
+                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                          {log.intensity || 3}
+                        </span>
+                        <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-lg h-24 flex items-end p-1">
+                          <div
+                            className={`w-full rounded-md ${meta.barColor} transition-all duration-300`}
+                            style={{ height: `${pct}%` }}
+                          />
                         </div>
-                        <div
-                          className={`w-full max-w-[32px] rounded-t-xl ${mood.bar} transition-all duration-500 hover:brightness-105`}
-                          style={{ height: `${heightPct}%`, minHeight: 16 }}
-                          title={`${mood.label} (${mood.value}/5)`}
-                        />
-                        <span className="mt-3 text-xs font-bold text-slate-400 dark:text-slate-500">
-                          {formatDay(log.date)}
+                        <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate max-w-[40px]">
+                          {log.date.slice(5)}
                         </span>
                       </div>
                     );
                   })}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
-            {/* Mood History Log */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-slate-200/60 dark:border-white/[0.06] shadow-sm text-left theme-transition">
-              <h2 className="text-base font-bold text-slate-850 dark:text-white mb-6 flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-indigo-500" />
-                Mood History Ledger
-              </h2>
+            {/* History Table Log */}
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Mood Log History ({sortedHistory.length})
+              </h3>
 
-              {sortedLogs.length === 0 ? (
-                <div className="text-slate-455 text-slate-400 dark:text-slate-500 text-sm text-center py-10 font-bold flex flex-col items-center gap-3">
-                  <Info size={24} />
-                  <span>No historical mood records found.</span>
+              {sortedHistory.length === 0 ? (
+                <div className="text-center py-8 text-slate-400 dark:text-slate-500 text-xs font-medium">
+                  No mood logs recorded yet. Use the form above to record today's mood.
                 </div>
               ) : (
-                <div className="space-y-4">
-                  {sortedLogs.map((log, idx) => {
-                    const mood = getMoodOption(log.mood);
-                    return (
-                      <div
-                        key={idx}
-                        className={`flex flex-row items-center gap-4 px-5 py-4.5 rounded-2xl bg-slate-50 dark:bg-white/[0.01] border border-slate-200/50 dark:border-white/[0.05] transition hover:shadow-sm`}
-                      >
-                        {/* Emoji Circle */}
-                        <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-lg">
-                          {mood.emoji}
-                        </div>
-
-                        {/* Info */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-3 mb-1">
-                            <span className={`font-bold text-sm ${mood.text}`}>
-                              {mood.label}
-                            </span>
-                            <span className="text-xs text-slate-400 dark:text-slate-500 font-bold">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+                        <th className="py-3 px-3">Date</th>
+                        <th className="py-3 px-3">Mood</th>
+                        <th className="py-3 px-3">Intensity</th>
+                        <th className="py-3 px-3">Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                      {sortedHistory.map((log) => {
+                        const meta = getMoodMeta(log.mood);
+                        return (
+                          <tr key={log.id || log.date} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                            <td className="py-3 px-3 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                               {log.date}
-                            </span>
-                          </div>
-                          {log.notes && (
-                            <p className="text-slate-500 dark:text-slate-400 text-sm truncate font-medium">
-                              {log.notes}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                            </td>
+                            <td className="py-3 px-3 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1.5 font-medium">
+                                <span className="text-base">{meta.emoji}</span>
+                                <span className="capitalize text-slate-800 dark:text-slate-200">{meta.label.split(" / ")[0]}</span>
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 whitespace-nowrap font-bold text-indigo-600 dark:text-indigo-400">
+                              {log.intensity || 3} / 5
+                            </td>
+                            <td className="py-3 px-3 text-slate-600 dark:text-slate-400 font-medium">
+                              {log.notes || <span className="italic text-slate-400">No notes written</span>}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
-          </motion.div>
+
+          </div>
         </div>
       </div>
     </div>

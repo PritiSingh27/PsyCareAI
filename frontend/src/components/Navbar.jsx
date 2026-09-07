@@ -60,9 +60,10 @@ function Navbar() {
         { label: "Home", to: "/", isRoute: true },
         { label: "Dashboard", to: "/dashboard", isRoute: true },
         { label: "Assessment", to: "/assessment", isRoute: true },
-        { label: "Progress", to: "/reports", isRoute: true },
-        { label: "Appointments", to: "/appointments", isRoute: true },
-        { label: "Resources", to: "/chat", isRoute: true },
+        { label: "Daily Mood Log", to: "/mood", isRoute: true },
+        { label: "Progress & History", to: "/reports", isRoute: true },
+        { label: "Consultation", to: "/appointments", isRoute: true },
+        { label: "AI Support Chat", to: "/chat", isRoute: true },
         { label: "Profile", to: "/profile", isRoute: true },
       ];
     }

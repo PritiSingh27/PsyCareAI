@@ -108,7 +108,12 @@ function Sidebar() {
 
         <NavLink to="/assessment" className={linkClass}>
           <ClipboardList size={16} />
-          <span>Evaluation</span>
+          <span>Assessment</span>
+        </NavLink>
+
+        <NavLink to="/mood" className={linkClass}>
+          <HeartPulse size={16} />
+          <span>Daily Mood Log</span>
         </NavLink>
 
         <NavLink to="/reports" className={linkClass}>
@@ -123,7 +128,7 @@ function Sidebar() {
 
         <NavLink to="/chat" className={linkClass}>
           <Bot size={16} />
-          <span>AI Resources</span>
+          <span>AI Support Chat</span>
         </NavLink>
 
         <NavLink to="/profile" className={linkClass}>

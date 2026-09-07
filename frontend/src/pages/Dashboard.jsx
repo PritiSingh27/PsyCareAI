@@ -183,10 +183,27 @@ function Dashboard() {
                     </div>
                     <div>
                       <h3 className="text-xs font-semibold text-slate-900 dark:text-white">
-                        Take Wellbeing Evaluation
+                        Take AI Assessment
                       </h3>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Adaptive 12-question screening test
+                        AI-supported screening evaluation
+                      </p>
+                    </div>
+                  </Link>
+
+                  <Link
+                    to="/mood"
+                    className="p-4 bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg border border-slate-200/70 dark:border-slate-800 transition-colors flex flex-col justify-between space-y-3"
+                  >
+                    <div className="w-8 h-8 rounded-md bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 flex items-center justify-center">
+                      <HeartPulse size={18} />
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-900 dark:text-white">
+                        Daily Mood Log
+                      </h3>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Log mood & 1-5 intensity score
                       </p>
                     </div>
                   </Link>
@@ -200,27 +217,10 @@ function Dashboard() {
                     </div>
                     <div>
                       <h3 className="text-xs font-semibold text-slate-900 dark:text-white">
-                        Book Doctor Session
+                        Doctor Consultation
                       </h3>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Connect with campus healthcare staff
-                      </p>
-                    </div>
-                  </Link>
-
-                  <Link
-                    to="/reports"
-                    className="p-4 bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg border border-slate-200/70 dark:border-slate-800 transition-colors flex flex-col justify-between space-y-3"
-                  >
-                    <div className="w-8 h-8 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
-                      <FileText size={18} />
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-semibold text-slate-900 dark:text-white">
-                        Track Progress & Trends
-                      </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        View historical evaluation reports
+                        Connect with specialized clinicians
                       </p>
                     </div>
                   </Link>
@@ -234,10 +234,10 @@ function Dashboard() {
                     </div>
                     <div>
                       <h3 className="text-xs font-semibold text-slate-900 dark:text-white">
-                        AI Supportive Companion
+                        AI Support Chat
                       </h3>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Guided exercises & reflection prompts
+                        Supportive non-emergency guidance
                       </p>
                     </div>
                   </Link>
@@ -248,7 +248,7 @@ function Dashboard() {
               <div className="md:col-span-5 bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
                 <div>
                   <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                    Evaluation History
+                    Assessment History
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Your completed screening attempts
